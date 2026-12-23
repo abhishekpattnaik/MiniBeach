@@ -1,0 +1,15 @@
+// Build settings shared by every target.
+//
+// Signing: a free Personal Team ID is machine-specific, so it is not stored
+// here. Either pick the team once in Xcode (Signing & Capabilities), or create
+// Config/Signing.local.xcconfig (ignored by git) containing one line:
+//     DEVELOPMENT_TEAM = <your team id>
+#include? "Signing.local.xcconfig"
+
+IPHONEOS_DEPLOYMENT_TARGET = 27.0
+SWIFT_VERSION = 6.0
+TARGETED_DEVICE_FAMILY = 1
+SDKROOT = iphoneos
+CODE_SIGN_STYLE = Automatic
+MARKETING_VERSION = 1.0
+CURRENT_PROJECT_VERSION = 1

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Bonjour service type advertised by macOS Screen Sharing. Browsing for it
+	     requires this declaration plus NSLocalNetworkUsageDescription (set in
+	     the target build settings). -->
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_rfb._tcp</string>
+	</array>
+	<!-- Allows display links above 60 Hz on ProMotion iPhones. The system may
+	     still lower the rate (Low Power Mode, thermal state). -->
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
+</dict>
+</plist>

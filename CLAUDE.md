@@ -4,7 +4,22 @@ Native Swift iPhone app that shows the live desktop of the owner's Mac mini and 
 
 ## Current state
 
-Planning. There is no Xcode project, no dependency, and no build or test command yet. Update this file when those exist; do not describe commands or folders that have not been created.
+In development. The Xcode project `MiniBeach.xcodeproj` has an app target and a unit-test target. The session, input, rendering and screen code is written and unit-tested in the Simulator. The protocol adapter (`RootshellEngine`, over the rootshell-vnc package pinned to 0.1.61) is still being written, so the app target does not compile until it lands. No live connection to a Mac has been made yet. See the status table in [README.md](README.md).
+
+Run the unit tests with:
+
+```sh
+xcodebuild test -project MiniBeach.xcodeproj -scheme MiniBeach \
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max'
+```
+
+The only app code that may know about the protocol library is the adapter in `MiniBeach/Engine/`. Everything else is written against `RemoteDesktopEngine`. The fake engine lives in the test target only.
+
+## Live connections
+
+- Do not open any connection to the owner's Mac (Screen Sharing, port 5900) unless the owner is present and has agreed to that test.
+- The desktop opens and input is enabled only after the library confirms that the Mac was authenticated (SRP) and the session is encrypted. If either cannot be confirmed: close, show a clear error, and do not retry or fall back.
+- Ask before switching protocol library, changing any Mac setting, or installing a build on the owner's iPhone.
 
 ## Product rules
 
