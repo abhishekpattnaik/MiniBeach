@@ -128,14 +128,27 @@ final class InputController {
         onPointerMoved?()
     }
 
+    /// Makes sure the Mac's pointer is where the app draws it before any
+    /// event that acts at the pointer position. Until the first glide the
+    /// Mac has been told nothing, and after the pointer was moved on the Mac
+    /// itself the last position sent is stale; without this a first tap
+    /// would land wherever the Mac's pointer happened to be.
+    private func syncPointerPosition(touchTime: UInt64?) {
+        let pixel = pointer.pixel
+        guard state.x != pixel.x || state.y != pixel.y else { return }
+        send(state.move(toX: pixel.x, y: pixel.y), touchTime)
+    }
+
     func click(_ button: PointerButtons = .primary, touchTime: UInt64?) {
-        guard mode == .trackpad, !isDragging else { return }
+        guard mode == .trackpad, !isDragging, viewport.isValid else { return }
+        syncPointerPosition(touchTime: touchTime)
         if let down = state.press(button) { send(down, touchTime) }
         if let up = state.release(button) { send(up, nil) }
     }
 
     func beginDrag(touchTime: UInt64?) {
-        guard mode == .trackpad, !isDragging else { return }
+        guard mode == .trackpad, !isDragging, viewport.isValid else { return }
+        syncPointerPosition(touchTime: touchTime)
         if let down = state.press(.primary) {
             isDragging = true
             send(down, touchTime)
@@ -152,7 +165,8 @@ final class InputController {
     /// scrolling), and the distance is passed on in points so the Mac can
     /// scroll smoothly instead of in wheel clicks.
     func scroll(by translation: CGSize, touchTime: UInt64?) {
-        guard mode == .trackpad else { return }
+        guard mode == .trackpad, viewport.isValid else { return }
+        if !isScrolling { syncPointerPosition(touchTime: touchTime) }
         let phase: ScrollPhase = isScrolling ? .changed : .began
         isScrolling = true
         send(state.scroll(deltaX: translation.width, deltaY: translation.height, phase: phase), touchTime)

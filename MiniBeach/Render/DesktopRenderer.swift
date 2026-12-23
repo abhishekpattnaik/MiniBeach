@@ -194,7 +194,7 @@ final class DesktopRenderer: @unchecked Sendable {
         // only and Simulator runs never produce a number for it.
         #if !targetEnvironment(simulator)
         if changeTime != 0 {
-            drawable.addPresentedHandler { presented in
+            drawable.addPresentedHandler { [changeTime] presented in
                 guard presented.presentedTime > 0 else { return }
                 Diagnostics.shared.record(.applyToPresent, from: changeTime,
                                           to: Diagnostics.nanoseconds(fromSystemUptime: presented.presentedTime))

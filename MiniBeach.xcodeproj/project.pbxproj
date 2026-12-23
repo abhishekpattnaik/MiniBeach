@@ -6,6 +6,12 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		AB0000000000000000000084 /* RFBProtocol in Frameworks */ = {isa = PBXBuildFile; productRef = AB0000000000000000000081 /* RFBProtocol */; };
+		AB0000000000000000000085 /* RFBTransport in Frameworks */ = {isa = PBXBuildFile; productRef = AB0000000000000000000082 /* RFBTransport */; };
+		AB0000000000000000000086 /* RFBRendering in Frameworks */ = {isa = PBXBuildFile; productRef = AB0000000000000000000083 /* RFBRendering */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		AB0000000000000000000030 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -41,6 +47,9 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AB0000000000000000000084 /* RFBProtocol in Frameworks */,
+				AB0000000000000000000085 /* RFBTransport in Frameworks */,
+				AB0000000000000000000086 /* RFBRendering in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -102,6 +111,9 @@
 			);
 			name = MiniBeach;
 			packageProductDependencies = (
+				AB0000000000000000000081 /* RFBProtocol */,
+				AB0000000000000000000082 /* RFBTransport */,
+				AB0000000000000000000083 /* RFBRendering */,
 			);
 			productName = MiniBeach;
 			productReference = AB0000000000000000000011 /* MiniBeach.app */;
@@ -159,6 +171,7 @@
 			mainGroup = AB0000000000000000000002;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				AB0000000000000000000080 /* XCRemoteSwiftPackageReference "rootshell-vnc" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = AB0000000000000000000003 /* Products */;
@@ -344,6 +357,35 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		AB0000000000000000000080 /* XCRemoteSwiftPackageReference "rootshell-vnc" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/kitknox/rootshell-vnc";
+			requirement = {
+				kind = exactVersion;
+				version = 0.1.61;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		AB0000000000000000000081 /* RFBProtocol */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AB0000000000000000000080 /* XCRemoteSwiftPackageReference "rootshell-vnc" */;
+			productName = RFBProtocol;
+		};
+		AB0000000000000000000082 /* RFBTransport */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AB0000000000000000000080 /* XCRemoteSwiftPackageReference "rootshell-vnc" */;
+			productName = RFBTransport;
+		};
+		AB0000000000000000000083 /* RFBRendering */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AB0000000000000000000080 /* XCRemoteSwiftPackageReference "rootshell-vnc" */;
+			productName = RFBRendering;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = AB0000000000000000000001 /* Project object */;
 }

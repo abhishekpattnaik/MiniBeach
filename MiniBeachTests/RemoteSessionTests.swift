@@ -201,6 +201,24 @@ struct RemoteSessionTests {
         #expect(factory.engines.count == 1)
     }
 
+    @Test func firstTapGoesToThePointerPositionNotTheCorner() async {
+        let (session, factory) = makeSession()
+        await goLive(session, factory)
+        let engine = factory.latest
+        session.input.setFramebufferSize(CGSize(width: 64, height: 48))
+        session.input.setViewSize(CGSize(width: 320, height: 240))
+
+        // No glide yet: the pointer is drawn at the centre of the desktop.
+        session.input.click(touchTime: nil)
+        await drainQueues()
+
+        #expect(engine.sent == [
+            .pointerMove(x: 32, y: 24, buttons: []),
+            .buttonChange(x: 32, y: 24, buttons: .primary),
+            .buttonChange(x: 32, y: 24, buttons: []),
+        ])
+    }
+
     @Test func inputIsNotSentUnlessLive() async {
         let (session, factory) = makeSession()
         session.connect(to: Self.target, credentials: Self.credentials)
@@ -251,6 +269,35 @@ struct RemoteSessionTests {
         factory.latest.deliverFirstFrame()
         await drainQueues()
         #expect(session.state == .live)
+    }
+
+    @Test func backgroundBeforeTheDesktopOpensDoesNotSignInAgainWithoutTheUser() async {
+        let (session, factory) = makeSession()
+        session.connect(to: Self.target, credentials: Self.credentials)
+        let first = factory.latest
+        first.events?.engineDidChangePhase(.authenticating)
+        await drainQueues()
+        #expect(session.state == .authenticating)
+
+        session.enterBackground()
+        #expect(first.isStopped)
+        session.enterForeground()
+        #expect(factory.engines.count == 2)
+        #expect(session.state == .connecting)       // a first attempt, not a reconnect
+
+        // The new attempt asks, and the session no longer has an answer.
+        let received = ReceivedCredentials()
+        factory.latest.events?.engineNeedsCredentials(.macAccount) { received.set($0) }
+        await drainQueues()
+        #expect(!received.wasCalled)
+        #expect(session.state == .needsCredentials(kind: .macAccount, previousAttemptFailed: false))
+
+        // And a failure of that attempt is reported, not retried.
+        session.submitCredentials(Self.credentials)
+        factory.latest.events?.engineDidEnd(.unreachable(detail: "test"))
+        await drainQueues()
+        #expect(factory.engines.count == 2)
+        #expect(session.state == .disconnected(.unreachable(detail: "test")))
     }
 }
 

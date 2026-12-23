@@ -95,7 +95,8 @@ final class RemoteSession {
     @ObservationIgnored private var engine: RemoteDesktopEngine?
     @ObservationIgnored private var target: EngineTarget?
     /// Held in memory for the life of the session so reconnecting does not
-    /// ask again. Never written to disk here; see `CredentialStore`.
+    /// ask again, with one exception: see `enterBackground()`. Never written
+    /// to disk here; see `CredentialStore`.
     @ObservationIgnored private var credentials: MacCredentials?
     @ObservationIgnored private var pendingCredentialReply: (@Sendable (MacCredentials?) -> Void)?
     @ObservationIgnored private var lastCredentialKind: CredentialKind = .macAccount
@@ -167,9 +168,15 @@ final class RemoteSession {
     /// The app is leaving the foreground. Held buttons and modifiers are
     /// released and the connection is closed cleanly; iOS would suspend the
     /// app and kill the socket shortly anyway, leaving a frozen frame.
+    ///
+    /// Credentials are kept for the return only if they have already
+    /// produced a live desktop. An attempt cut off before that may have
+    /// been part-way through signing in, and a sign-in the user started
+    /// once is not sent a second time without them: on return the app asks.
     func enterBackground() {
         switch state {
         case .live, .waitingForFirstFrame, .reconnecting, .connecting, .authenticating:
+            if !hasBeenLive { credentials = nil }
             endCurrentAttempt()
             suspendedInBackground = true
             state = .reconnecting(attempt: 0)
@@ -181,11 +188,15 @@ final class RemoteSession {
     /// Back in the foreground: reconnect visibly. A new connection always
     /// begins with a full, non-incremental update, which rebuilds a valid
     /// desktop from scratch.
+    ///
+    /// A session that never reached a live desktop has nothing to reconnect
+    /// to. It starts again as a first attempt: it asks for credentials, and
+    /// a failure is reported instead of being retried.
     func enterForeground() {
         guard suspendedInBackground else { return }
         suspendedInBackground = false
         reconnectAttempt = 0
-        startAttempt(isReconnect: true)
+        startAttempt(isReconnect: hasBeenLive)
     }
 
     // MARK: Input path

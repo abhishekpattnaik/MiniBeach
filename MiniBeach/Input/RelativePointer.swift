@@ -48,6 +48,10 @@ struct RelativePointer: Equatable, Sendable {
         if framebufferSize.width > 0, framebufferSize.height > 0 {
             position = CGPoint(x: position.x / framebufferSize.width * size.width,
                                y: position.y / framebufferSize.height * size.height)
+        } else {
+            // The first size the Mac reports: start in the middle of the
+            // desktop, where the pointer is easy to find.
+            position = CGPoint(x: size.width / 2, y: size.height / 2)
         }
         framebufferSize = size
         clamp()
