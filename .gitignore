@@ -1,0 +1,33 @@
+# macOS
+.DS_Store
+
+# Xcode per-user state (window layout, breakpoints, scheme selection)
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+
+# Build output
+build/
+DerivedData/
+*.xcresult
+*.ipa
+*.dSYM
+*.dSYM.zip
+
+# Swift Package Manager working directories.
+# Package.resolved is deliberately NOT ignored: it pins dependency versions
+# and must be committed.
+.build/
+.swiftpm/
+
+# Machine-specific signing or build overrides (for example a personal
+# team ID) that should stay off the shared history
+*.local.xcconfig
+
+# Editor and tooling
+.vscode/
+.idea/
+*.swp
+*~
+.claude/settings.local.json
