@@ -1,7 +1,6 @@
 # Third-party notices
 
-Third-party code that is compiled into the MiniBeach app on the `marionette-adapter` branch, as of
-2026-12-23. Versions of remote packages are the pins in
+Third-party code that is compiled into the MiniBeach app, as of 2026-12-23. Versions of remote packages are the pins in
 `MiniBeach.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`.
 
 ## Vendored in this repository

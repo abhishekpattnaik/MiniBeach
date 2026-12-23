@@ -4,11 +4,11 @@ Native Swift iPhone app that shows the live desktop of the owner's Mac mini and 
 
 ## Current state
 
-In development, on the `marionette-adapter` branch. The Xcode project `MiniBeach.xcodeproj` has an app target, a unit-test target (`MiniBeachTests`) and a UI-test target (`MiniBeachUITests`).
+In development, on `main`. The Xcode project `MiniBeach.xcodeproj` has an app target, a unit-test target (`MiniBeachTests`) and a UI-test target (`MiniBeachUITests`).
 
 - The app's adapter is `MarionetteEngine`, over the Marionette AppleScreenSharing packages vendored under `Vendor/Marionette/` at a pinned commit (see `Vendor/Marionette/README.md` and `THIRD-PARTY-NOTICES.md`). Do not edit files under `Vendor/Marionette/Packages/`.
-- The earlier adapter (`RootshellEngine`, `NetworkByteStream`, rootshell-vnc 0.1.61) is still in the tree and still compiles, but the app no longer creates it. Two live sign-ins with it failed. It is removed only after the Marionette adapter passes the owner's acceptance test.
-- No live sign-in has succeeded yet. Nothing has been installed on a physical iPhone.
+- The earlier adapter (`RootshellEngine`, `NetworkByteStream`, rootshell-vnc 0.1.61) is still in the tree and still compiles, but the app no longer creates it. Two live sign-ins with it failed. The owner has asked to leave it in place for now; remove it only when asked.
+- The owner reports one hands-on run on a physical iPhone: signed in, clicked into TextEdit, typed a sentence and dragged the window. It was not instrumented. No latency, update rate or network condition has been measured, and no automated test touches a real Mac.
 - Automatic reconnection is switched off (`RemoteSession(retryDelays: [])` in `MiniBeachApp`): every sign-in starts from a tap. Do not turn it back on without the owner's say.
 
 Run the tests (unit and UI) with:
@@ -59,7 +59,7 @@ Test doubles:
 
 ## Commits
 
-- All work happens on `main`. Do not create feature branches or worktrees for this project; commit directly to `main` and push `main`. The one exception the owner asked for is the Marionette adapter work, which stays on the `marionette-adapter` branch until its acceptance test passes.
+- All work happens on `main`. Do not create feature branches or worktrees for this project; commit directly to `main` and push `main`. The Marionette adapter was the one exception the owner asked for; its branch, `marionette-adapter`, was merged into `main` on 2026-12-23.
 - Commit or push only when asked.
 - Every commit message must be fully descriptive and cover everything in the commit:
   - A subject line that says what changed.
