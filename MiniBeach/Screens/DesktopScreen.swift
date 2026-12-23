@@ -57,17 +57,20 @@ struct DesktopScreen: View {
         HStack(spacing: 4) {
             if toolbarExpanded {
                 toolbarButton(handle.isKeyboardVisible ? "keyboard.chevron.compact.down" : "keyboard",
-                              label: handle.isKeyboardVisible ? "Hide keyboard" : "Show keyboard") {
+                              label: handle.isKeyboardVisible ? "Hide keyboard" : "Show keyboard",
+                              identifier: "desktop.toolbar.keyboard") {
                     handle.toggleKeyboard()
                 }
                 .disabled(input.mode == .viewOnly)
 
-                toolbarButton("arrow.up.left.and.arrow.down.right", label: "Fit desktop to screen") {
+                toolbarButton("arrow.up.left.and.arrow.down.right", label: "Fit desktop to screen",
+                              identifier: "desktop.toolbar.fit") {
                     withAnimation(.snappy) { input.fit() }
                 }
 
                 toolbarButton(input.mode == .trackpad ? "cursorarrow.motionlines" : "eye",
                               label: input.mode == .trackpad ? "Trackpad mode. Switch to view only" : "View only. Switch to trackpad mode",
+                              identifier: "desktop.toolbar.mode",
                               highlighted: input.mode == .viewOnly) {
                     if input.mode == .trackpad {
                         handle.hideKeyboard()
@@ -78,9 +81,16 @@ struct DesktopScreen: View {
                 }
 
                 Menu {
-                    Section(protectionSummary) {}
-                    Button("Disconnect", systemImage: "xmark.circle", role: .destructive) {
-                        session.disconnect()
+                    // The line about protection is this section's header. A
+                    // section with nothing in it is left out of the menu
+                    // altogether, header included, so Disconnect sits in it.
+                    // (An accessibility identifier on a button inside a
+                    // menu section does not reach the menu item, so the UI
+                    // tests find this one by its title.)
+                    Section(protectionSummary) {
+                        Button("Disconnect", systemImage: "xmark.circle", role: .destructive) {
+                            session.disconnect()
+                        }
                     }
                 } label: {
                     Image(systemName: "ellipsis")
@@ -88,10 +98,12 @@ struct DesktopScreen: View {
                         .contentShape(Rectangle())
                 }
                 .accessibilityLabel("More")
+                .accessibilityIdentifier("desktop.toolbar.more")
             }
 
             toolbarButton(toolbarExpanded ? "chevron.right" : "chevron.left",
-                          label: toolbarExpanded ? "Hide controls" : "Show controls") {
+                          label: toolbarExpanded ? "Hide controls" : "Show controls",
+                          identifier: "desktop.toolbar.collapse") {
                 withAnimation(.snappy) { toolbarExpanded.toggle() }
             }
         }
@@ -102,7 +114,7 @@ struct DesktopScreen: View {
         .padding(.horizontal, 12)
     }
 
-    private func toolbarButton(_ symbol: String, label: String, highlighted: Bool = false,
+    private func toolbarButton(_ symbol: String, label: String, identifier: String, highlighted: Bool = false,
                                action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
@@ -112,6 +124,7 @@ struct DesktopScreen: View {
                 .contentShape(Rectangle())
         }
         .accessibilityLabel(label)
+        .accessibilityIdentifier(identifier)
     }
 
     private var viewOnlyBadge: some View {
@@ -121,12 +134,18 @@ struct DesktopScreen: View {
             .padding(.vertical, 6)
             .background(.regularMaterial, in: Capsule())
             .accessibilityLabel("View only mode. Touches are not sent to the Mac.")
+            .accessibilityIdentifier("desktop.viewOnlyBadge")
     }
 
     /// States what protects the stream, from what the engine negotiated.
     /// It is never derived from the address being private.
     private var protectionSummary: String {
-        switch session.protection {
+        #if DEBUG
+        // Offline UI test mode: there is no connection, so nothing the
+        // stand-in reports about protection is repeated here.
+        if OfflineUITest.isRequested { return OfflineUITest.protectionSummary }
+        #endif
+        return switch session.protection {
         case .undetermined: "Stream protection: not determined"
         case .notEncryptedByProtocol: "Screen Sharing is not encrypting this stream"
         case .encryptedByProtocol(let detail): "Encrypted by Screen Sharing (\(detail))"
@@ -155,7 +174,7 @@ struct DesktopScreen: View {
     private func progressCard(_ title: String, detail: String?) -> some View {
         VStack(spacing: 14) {
             ProgressView().controlSize(.large)
-            Text(title).font(.headline)
+            Text(title).font(.headline).accessibilityIdentifier("desktop.status.progressTitle")
             if let detail {
                 Text(detail).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
@@ -187,8 +206,9 @@ struct DesktopScreen: View {
                 }.buttonStyle(.borderedProminent)
                 Button("Retry") { session.retry() }.buttonStyle(.bordered)
             case .connectionLost(let detail):
-                cardText("Connection lost", "MiniBeach could not reconnect to \(mac.name).", detail)
+                cardText("Connection lost", Self.connectionEndedMessage(macName: mac.name), detail)
                 Button("Reconnect") { session.retry() }.buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("desktop.status.reconnect")
             case .streamNotEncrypted:
                 cardText("Session not encrypted",
                          "The Mac did not turn on encryption for the screen and keyboard stream, so MiniBeach closed the connection without opening the desktop.", nil)
@@ -199,7 +219,7 @@ struct DesktopScreen: View {
                 cardText("Can’t start a session", detail, nil)
                 Button("Retry") { session.retry() }.buttonStyle(.bordered)
             }
-            Button("Close") { onClose(false) }
+            Button("Close") { onClose(false) }.accessibilityIdentifier("desktop.status.close")
         }
         .padding(24)
         .frame(maxWidth: 340)
@@ -207,8 +227,18 @@ struct DesktopScreen: View {
         .padding()
     }
 
+    /// What the card says when a connection that was open, or being opened,
+    /// has ended. It says only what is always true: whether MiniBeach tried
+    /// to reconnect by itself depends on the session's retry delays, and
+    /// with none it did not try, so nothing here claims that it did. The
+    /// next sign-in is the one the Reconnect button starts.
+    nonisolated static func connectionEndedMessage(macName: String) -> String {
+        "The connection to \(macName) ended. Tap Reconnect to sign in again."
+    }
+
     @ViewBuilder private func cardText(_ title: String, _ message: String, _ detail: String?) -> some View {
         Text(title).font(.headline).multilineTextAlignment(.center)
+            .accessibilityIdentifier("desktop.status.title")
         Text(message).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
         if let detail, !detail.isEmpty {
             Text(detail).font(.caption).foregroundStyle(.tertiary).multilineTextAlignment(.center)
@@ -243,6 +273,9 @@ struct DesktopScreen: View {
             CredentialSheet(mac: mac, kind: kind, previousAttemptFailed: failed,
                             onSubmit: onCredentials,
                             onCancel: { session.disconnect() })
+            #if DEBUG
+                .modifier(OfflineUITestBanner())
+            #endif
         }
     }
 

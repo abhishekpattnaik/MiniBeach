@@ -10,10 +10,19 @@
 		AB0000000000000000000084 /* RFBProtocol in Frameworks */ = {isa = PBXBuildFile; productRef = AB0000000000000000000081 /* RFBProtocol */; };
 		AB0000000000000000000085 /* RFBTransport in Frameworks */ = {isa = PBXBuildFile; productRef = AB0000000000000000000082 /* RFBTransport */; };
 		AB0000000000000000000086 /* RFBRendering in Frameworks */ = {isa = PBXBuildFile; productRef = AB0000000000000000000083 /* RFBRendering */; };
+		AB0000000000000000000094 /* AppleScreenSharing in Frameworks */ = {isa = PBXBuildFile; productRef = AB0000000000000000000092 /* AppleScreenSharing */; };
+		AB0000000000000000000095 /* RemoteDesktopCore in Frameworks */ = {isa = PBXBuildFile; productRef = AB0000000000000000000093 /* RemoteDesktopCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
 		AB0000000000000000000030 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AB0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AB0000000000000000000010;
+			remoteInfo = MiniBeach;
+		};
+		AB0000000000000000000105 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = AB0000000000000000000001 /* Project object */;
 			proxyType = 1;
@@ -27,6 +36,7 @@
 		AB0000000000000000000021 /* MiniBeachTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MiniBeachTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AB0000000000000000000040 /* Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
 		AB0000000000000000000041 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		AB0000000000000000000101 /* MiniBeachUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MiniBeachUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -40,6 +50,11 @@
 			path = MiniBeachTests;
 			sourceTree = "<group>";
 		};
+		AB0000000000000000000107 /* MiniBeachUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MiniBeachUITests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -50,10 +65,19 @@
 				AB0000000000000000000084 /* RFBProtocol in Frameworks */,
 				AB0000000000000000000085 /* RFBTransport in Frameworks */,
 				AB0000000000000000000086 /* RFBRendering in Frameworks */,
+				AB0000000000000000000094 /* AppleScreenSharing in Frameworks */,
+				AB0000000000000000000095 /* RemoteDesktopCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		AB0000000000000000000023 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AB0000000000000000000103 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -68,6 +92,7 @@
 			children = (
 				AB0000000000000000000050 /* MiniBeach */,
 				AB0000000000000000000051 /* MiniBeachTests */,
+				AB0000000000000000000107 /* MiniBeachUITests */,
 				AB0000000000000000000004 /* Config */,
 				AB0000000000000000000003 /* Products */,
 			);
@@ -78,6 +103,7 @@
 			children = (
 				AB0000000000000000000011 /* MiniBeach.app */,
 				AB0000000000000000000021 /* MiniBeachTests.xctest */,
+				AB0000000000000000000101 /* MiniBeachUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -114,6 +140,8 @@
 				AB0000000000000000000081 /* RFBProtocol */,
 				AB0000000000000000000082 /* RFBTransport */,
 				AB0000000000000000000083 /* RFBRendering */,
+				AB0000000000000000000092 /* AppleScreenSharing */,
+				AB0000000000000000000093 /* RemoteDesktopCore */,
 			);
 			productName = MiniBeach;
 			productReference = AB0000000000000000000011 /* MiniBeach.app */;
@@ -142,6 +170,29 @@
 			productReference = AB0000000000000000000021 /* MiniBeachTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		AB0000000000000000000100 /* MiniBeachUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AB0000000000000000000108 /* Build configuration list for PBXNativeTarget "MiniBeachUITests" */;
+			buildPhases = (
+				AB0000000000000000000102 /* Sources */,
+				AB0000000000000000000103 /* Frameworks */,
+				AB0000000000000000000104 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AB0000000000000000000106 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				AB0000000000000000000107 /* MiniBeachUITests */,
+			);
+			name = MiniBeachUITests;
+			packageProductDependencies = (
+			);
+			productName = MiniBeachUITests;
+			productReference = AB0000000000000000000101 /* MiniBeachUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -159,6 +210,10 @@
 						CreatedOnToolsVersion = 27.3;
 						TestTargetID = AB0000000000000000000010;
 					};
+					AB0000000000000000000100 = {
+						CreatedOnToolsVersion = 27.3;
+						TestTargetID = AB0000000000000000000010;
+					};
 				};
 			};
 			buildConfigurationList = AB0000000000000000000062 /* Build configuration list for PBXProject "MiniBeach" */;
@@ -172,6 +227,8 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				AB0000000000000000000080 /* XCRemoteSwiftPackageReference "rootshell-vnc" */,
+				AB0000000000000000000090 /* XCLocalSwiftPackageReference "Vendor/Marionette/Packages/AppleScreenSharing" */,
+				AB0000000000000000000091 /* XCLocalSwiftPackageReference "Vendor/Marionette/Packages/RemoteDesktopCore" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = AB0000000000000000000003 /* Products */;
@@ -180,6 +237,7 @@
 			targets = (
 				AB0000000000000000000010 /* MiniBeach */,
 				AB0000000000000000000020 /* MiniBeachTests */,
+				AB0000000000000000000100 /* MiniBeachUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -193,6 +251,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		AB0000000000000000000024 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AB0000000000000000000104 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -216,6 +281,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AB0000000000000000000102 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -223,6 +295,11 @@
 			isa = PBXTargetDependency;
 			target = AB0000000000000000000010 /* MiniBeach */;
 			targetProxy = AB0000000000000000000030 /* PBXContainerItemProxy */;
+		};
+		AB0000000000000000000106 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AB0000000000000000000010 /* MiniBeach */;
+			targetProxy = AB0000000000000000000105 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -326,6 +403,26 @@
 			};
 			name = Release;
 		};
+		AB0000000000000000000109 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.abhishekpattnaik.MiniBeachUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = MiniBeach;
+			};
+			name = Debug;
+		};
+		AB0000000000000000000110 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.abhishekpattnaik.MiniBeachUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = MiniBeach;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -356,7 +453,27 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		AB0000000000000000000108 /* Build configuration list for PBXNativeTarget "MiniBeachUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AB0000000000000000000109 /* Debug */,
+				AB0000000000000000000110 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		AB0000000000000000000090 /* XCLocalSwiftPackageReference "Vendor/Marionette/Packages/AppleScreenSharing" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Vendor/Marionette/Packages/AppleScreenSharing;
+		};
+		AB0000000000000000000091 /* XCLocalSwiftPackageReference "Vendor/Marionette/Packages/RemoteDesktopCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Vendor/Marionette/Packages/RemoteDesktopCore;
+		};
+/* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
 		AB0000000000000000000080 /* XCRemoteSwiftPackageReference "rootshell-vnc" */ = {
@@ -384,6 +501,14 @@
 			isa = XCSwiftPackageProductDependency;
 			package = AB0000000000000000000080 /* XCRemoteSwiftPackageReference "rootshell-vnc" */;
 			productName = RFBRendering;
+		};
+		AB0000000000000000000092 /* AppleScreenSharing */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = AppleScreenSharing;
+		};
+		AB0000000000000000000093 /* RemoteDesktopCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = RemoteDesktopCore;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

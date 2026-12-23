@@ -23,8 +23,11 @@ struct EngineTarget: Sendable, Equatable {
     var quality = StreamQuality.lossless
     /// False by default: if the Mac does not encrypt the session, the
     /// attempt ends with `.streamNotEncrypted` instead of continuing. The
-    /// app does not currently set this anywhere; an unencrypted stream is
-    /// only ever allowed by an explicit decision of the owner.
+    /// app does not set this anywhere, and `MarionetteEngine`, the engine
+    /// the app uses, does not read it: it always requires encryption and
+    /// closes a session that is not encrypted. An unencrypted stream is
+    /// only ever allowed by an explicit decision of the owner, and would
+    /// take a change to that engine as well.
     var allowsUnencryptedStream = false
 }
 

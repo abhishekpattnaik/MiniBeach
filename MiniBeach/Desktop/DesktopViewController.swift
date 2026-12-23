@@ -101,6 +101,7 @@ final class DesktopViewController: UIViewController {
 
         gestureView.isAccessibilityElement = true
         gestureView.accessibilityLabel = "Mac desktop"
+        gestureView.accessibilityIdentifier = "desktop.surface"
         gestureView.accessibilityHint = "Glide to move the pointer, tap to click, pinch to zoom."
         gestureView.accessibilityTraits = .allowsDirectInteraction
 

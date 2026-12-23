@@ -28,7 +28,7 @@
       selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
       shouldUseLaunchSchemeArgsEnv = "YES"
-      shouldAutocreateTestPlan = "YES">
+      codeCoverageEnabled = "NO">
       <Testables>
          <TestableReference
             skipped = "NO"
@@ -38,6 +38,17 @@
                BlueprintIdentifier = "AB0000000000000000000020"
                BuildableName = "MiniBeachTests.xctest"
                BlueprintName = "MiniBeachTests"
+               ReferencedContainer = "container:MiniBeach.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "AB0000000000000000000100"
+               BuildableName = "MiniBeachUITests.xctest"
+               BlueprintName = "MiniBeachUITests"
                ReferencedContainer = "container:MiniBeach.xcodeproj">
             </BuildableReference>
          </TestableReference>

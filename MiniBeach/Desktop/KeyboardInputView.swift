@@ -104,25 +104,28 @@ final class KeyboardAccessoryView: UIInputView {
         stack.spacing = 6
         stack.translatesAutoresizingMaskIntoConstraints = false
 
-        stack.addArrangedSubview(keyButton(title: "esc", label: "Escape") { $0.pressKey(Keysym.escape) })
-        stack.addArrangedSubview(keyButton(title: "tab", label: "Tab") { $0.pressKey(Keysym.tab) })
+        stack.addArrangedSubview(keyButton(title: "esc", label: "Escape", identifier: "escape") { $0.pressKey(Keysym.escape) })
+        stack.addArrangedSubview(keyButton(title: "tab", label: "Tab", identifier: "tab") { $0.pressKey(Keysym.tab) })
         for modifier in [MacModifier.control, .option, .command, .shift] {
-            let button = keyButton(title: modifier.symbol, label: modifier.accessibilityName) { $0.toggle(modifier) }
+            let button = keyButton(title: modifier.symbol, label: modifier.accessibilityName,
+                                   identifier: modifier.rawValue) { $0.toggle(modifier) }
             modifierButtons[modifier] = button
             stack.addArrangedSubview(button)
         }
-        let arrows: [(String, String, UInt32)] = [
-            ("arrow.left", "Left arrow", Keysym.left), ("arrow.down", "Down arrow", Keysym.down),
-            ("arrow.up", "Up arrow", Keysym.up), ("arrow.right", "Right arrow", Keysym.right),
+        let arrows: [(String, String, String, UInt32)] = [
+            ("arrow.left", "Left arrow", "left", Keysym.left), ("arrow.down", "Down arrow", "down", Keysym.down),
+            ("arrow.up", "Up arrow", "up", Keysym.up), ("arrow.right", "Right arrow", "right", Keysym.right),
         ]
-        for (symbol, label, keysym) in arrows {
-            stack.addArrangedSubview(keyButton(symbol: symbol, label: label) { $0.pressKey(keysym) })
+        for (symbol, label, identifier, keysym) in arrows {
+            stack.addArrangedSubview(keyButton(symbol: symbol, label: label, identifier: identifier) { $0.pressKey(keysym) })
         }
-        stack.addArrangedSubview(keyButton(symbol: "delete.forward", label: "Forward delete") { $0.pressKey(Keysym.forwardDelete) })
+        stack.addArrangedSubview(keyButton(symbol: "delete.forward", label: "Forward delete",
+                                           identifier: "forwardDelete") { $0.pressKey(Keysym.forwardDelete) })
 
         let dismiss = UIButton(configuration: .plain(), primaryAction: UIAction { [onDismiss] _ in onDismiss() })
         dismiss.configuration?.image = UIImage(systemName: "keyboard.chevron.compact.down")
         dismiss.accessibilityLabel = "Hide keyboard"
+        dismiss.accessibilityIdentifier = "keyboard.accessory.hide"
         dismiss.translatesAutoresizingMaskIntoConstraints = false
 
         scroll.addSubview(stack)
@@ -145,7 +148,9 @@ final class KeyboardAccessoryView: UIInputView {
         ])
     }
 
-    private func keyButton(title: String? = nil, symbol: String? = nil, label: String,
+    /// - Parameter identifier: the last part of the button's accessibility
+    ///   identifier, for the UI tests. Not shown and not spoken.
+    private func keyButton(title: String? = nil, symbol: String? = nil, label: String, identifier: String,
                            action: @escaping @MainActor (InputController) -> Void) -> UIButton {
         var configuration = UIButton.Configuration.gray()
         configuration.title = title
@@ -158,6 +163,7 @@ final class KeyboardAccessoryView: UIInputView {
             action(self.input)
         })
         button.accessibilityLabel = label
+        button.accessibilityIdentifier = "keyboard.accessory.\(identifier)"
         // 44 pt is the minimum comfortable tap target.
         button.widthAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
         button.heightAnchor.constraint(equalToConstant: 40).isActive = true

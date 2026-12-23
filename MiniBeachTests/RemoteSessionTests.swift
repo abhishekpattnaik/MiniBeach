@@ -299,6 +299,210 @@ struct RemoteSessionTests {
         #expect(factory.engines.count == 2)
         #expect(session.state == .disconnected(.unreachable(detail: "test")))
     }
+
+    // MARK: Automatic sign-in switched off (no retry delays)
+
+    /// Each engine the factory makes is one connection and one sign-in, so
+    /// the count of engines is the count of sign-in attempts.
+    @Test func withNoRetryDelaysADroppedDesktopIsReportedAndOnlyATapSignsInAgain() async {
+        let (session, factory) = makeSession(retryDelays: [])
+        await goLive(session, factory)
+        #expect(session.state == .live)
+        #expect(factory.engines.count == 1)         // one tap, one attempt
+
+        for reason in [EngineEndReason.connectionLost(detail: "gone"), .unreachable(detail: "gone")] {
+            let before = factory.engines.count
+            factory.latest.events?.engineDidEnd(reason)
+            await drainQueues()
+            // Longer than the first default delay (300 ms) would be.
+            try? await Task.sleep(for: .milliseconds(400))
+            await drainQueues()
+            #expect(factory.engines.count == before)    // nothing was started by itself
+            #expect(factory.latest.isStopped)
+            if case .disconnected = session.state {} else { Issue.record("expected disconnected, got \(session.state)") }
+
+            session.retry()
+            #expect(factory.engines.count == before + 1)    // one more tap, one more attempt
+            factory.latest.events?.engineDidDetermineProtection(Self.encrypted)
+            factory.latest.deliverFirstFrame()
+            await drainQueues()
+            #expect(session.state == .live)
+        }
+    }
+
+    @Test func withNoRetryDelaysComingBackToTheForegroundDoesNotSignInAgain() async {
+        let (session, factory) = makeSession(retryDelays: [])
+        await goLive(session, factory)
+        let first = factory.latest
+
+        session.enterBackground()
+        #expect(first.isStopped)
+        #expect(!session.isLive)
+        session.enterForeground()
+        await drainQueues()
+        try? await Task.sleep(for: .milliseconds(400))
+        await drainQueues()
+        #expect(factory.engines.count == 1)
+        if case .disconnected(.connectionLost) = session.state {} else { Issue.record("expected disconnected, got \(session.state)") }
+
+        session.retry()
+        #expect(factory.engines.count == 2)
+    }
+
+    // MARK: Leaving the foreground with something held
+
+    /// The owner's rule: nothing may stay held on the Mac once touches stop
+    /// reaching it. Leaving the foreground closes the connection, and what
+    /// is held is released on it first, with and without retry delays.
+    @Test(arguments: [[Duration](), [.milliseconds(10), .milliseconds(10)]])
+    func leavingTheForegroundReleasesHeldInputBeforeTheEngineIsStopped(retryDelays: [Duration]) async {
+        let (session, factory) = makeSession(retryDelays: retryDelays)
+        await goLive(session, factory)
+        let engine = factory.latest
+
+        session.input.setFramebufferSize(CGSize(width: 64, height: 48))
+        session.input.setViewSize(CGSize(width: 320, height: 240))
+        session.input.toggle(.command)
+        session.input.beginDrag(touchTime: nil)
+        await drainQueues()
+        let commandKeysym = session.input.modifierKeysyms[.command]!
+        #expect(engine.sent == [
+            .key(keysym: commandKeysym, down: true),
+            .pointerMove(x: 32, y: 24, buttons: []),
+            .buttonChange(x: 32, y: 24, buttons: .primary),
+        ])
+        #expect(session.input.heldModifiers == [.command] && session.input.isDragging)
+
+        session.enterBackground()
+        #expect(!session.isLive)
+        await drainQueues()
+
+        // The button comes up, then the modifier, and only then the stop.
+        #expect(engine.sent.dropFirst(3) == [
+            .buttonChange(x: 32, y: 24, buttons: []),
+            .key(keysym: commandKeysym, down: false),
+        ])
+        #expect(engine.log.last == "stop")
+        #expect(engine.log.dropLast().last == "send")
+        #expect(engine.log.filter { $0 == "stop" }.count == 1)
+        #expect(session.input.heldModifiers.isEmpty && !session.input.isDragging)
+        #expect(factory.engines.count == 1)
+    }
+
+    // MARK: Credentials after an end that offers no retry
+
+    /// "Couldn't verify the Mac" and "Session not encrypted" have no Retry
+    /// button, so the credentials are not kept once either is reported. A
+    /// new attempt from there asks for them.
+    @Test(arguments: [EngineEndReason.serverNotAuthenticated, .streamNotEncrypted])
+    func anEndThatOffersNoRetryForgetsTheCredentials(reason: EngineEndReason) async {
+        let (session, factory) = makeSession(retryDelays: [])
+        session.connect(to: Self.target, credentials: Self.credentials)
+        factory.latest.events?.engineDidEnd(reason)
+        await drainQueues()
+        #expect(session.state == .disconnected(reason == .serverNotAuthenticated ? .serverNotAuthenticated : .streamNotEncrypted))
+
+        await expectTheNextAttemptHasNoCredentials(session, factory)
+    }
+
+    /// The same for the session's own refusal of a picture that arrives
+    /// without confirmed encryption.
+    @Test func aPictureWithoutConfirmedEncryptionForgetsTheCredentials() async {
+        let (session, factory) = makeSession(retryDelays: [])
+        session.connect(to: Self.target, credentials: Self.credentials)
+        factory.latest.events?.engineDidChangePhase(.waitingForFirstFrame)
+        factory.latest.deliverFirstFrame()
+        await drainQueues()
+        #expect(session.state == .disconnected(.streamNotEncrypted))
+
+        await expectTheNextAttemptHasNoCredentials(session, factory)
+    }
+
+    /// The other side of it: an end that does offer Retry keeps them, so
+    /// the check above is able to tell the two apart.
+    @Test func anEndThatOffersRetryKeepsTheCredentialsForIt() async {
+        let (session, factory) = makeSession(retryDelays: [])
+        session.connect(to: Self.target, credentials: Self.credentials)
+        factory.latest.events?.engineDidEnd(.incompatible(detail: "test"))
+        await drainQueues()
+        #expect(session.state == .disconnected(.incompatible(detail: "test")))
+
+        session.retry()
+        #expect(factory.engines.count == 2)
+        let received = ReceivedCredentials()
+        factory.latest.events?.engineNeedsCredentials(.macAccount) { received.set($0) }
+        await drainQueues()
+        #expect(received.value == Self.credentials)
+    }
+
+    private func expectTheNextAttemptHasNoCredentials(_ session: RemoteSession, _ factory: FakeEngineFactory) async {
+        session.retry()
+        #expect(factory.engines.count == 2)
+        let received = ReceivedCredentials()
+        factory.latest.events?.engineNeedsCredentials(.macAccount) { received.set($0) }
+        await drainQueues()
+        #expect(!received.wasCalled, "the new attempt was handed credentials")
+        #expect(session.state == .needsCredentials(kind: .macAccount, previousAttemptFailed: false))
+    }
+
+    // MARK: Connect delivered twice
+
+    /// One tap on Connect is one attempt even if the tap is delivered
+    /// twice: `connect` does nothing while an attempt is under way, at any
+    /// stage of it, and works again once that attempt has ended.
+    @Test func connectDoesNothingWhileAnAttemptIsUnderWay() async {
+        let (session, factory) = makeSession(retryDelays: [])
+        session.connect(to: Self.target, credentials: nil)
+        session.connect(to: Self.target, credentials: nil)
+        #expect(factory.engines.count == 1)
+        #expect(session.state == .connecting)
+        let engine = factory.latest
+        let firstGeneration = session.generation
+
+        engine.events?.engineDidChangePhase(.authenticating)
+        await drainQueues()
+        session.connect(to: Self.target, credentials: Self.credentials)
+        #expect(session.state == .authenticating)
+
+        engine.events?.engineNeedsCredentials(.macAccount) { _ in }
+        await drainQueues()
+        session.connect(to: Self.target, credentials: Self.credentials)
+        // Still asking: the second call did not slip credentials in either.
+        #expect(session.state == .needsCredentials(kind: .macAccount, previousAttemptFailed: false))
+
+        session.submitCredentials(Self.credentials)
+        engine.events?.engineDidDetermineProtection(Self.encrypted)
+        engine.events?.engineDidChangePhase(.waitingForFirstFrame)
+        await drainQueues()
+        session.connect(to: Self.target, credentials: Self.credentials)
+        #expect(session.state == .waitingForFirstFrame)
+
+        engine.deliverFirstFrame()
+        await drainQueues()
+        session.connect(to: Self.target, credentials: Self.credentials)
+        #expect(session.state == .live)
+
+        #expect(factory.engines.count == 1)
+        #expect(!engine.isStopped)
+        #expect(session.generation == firstGeneration)
+
+        // Once the attempt has ended, Connect is a new attempt again.
+        session.disconnect()
+        session.connect(to: Self.target, credentials: Self.credentials)
+        #expect(factory.engines.count == 2)
+        #expect(session.state == .connecting)
+    }
+
+    @Test func withNoRetryDelaysAFailedFirstAttemptIsStillNotRetried() async {
+        let (session, factory) = makeSession(retryDelays: [])
+        session.connect(to: Self.target, credentials: Self.credentials)
+        factory.latest.events?.engineDidEnd(.connectionLost(detail: "gone"))
+        await drainQueues()
+        try? await Task.sleep(for: .milliseconds(400))
+        await drainQueues()
+        #expect(factory.engines.count == 1)
+        #expect(session.state == .disconnected(.connectionLost(detail: "gone")))
+    }
 }
 
 /// Captures a credential reply from a `@Sendable` callback.
