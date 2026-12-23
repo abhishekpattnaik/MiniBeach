@@ -95,7 +95,10 @@ final class RemoteSession {
     @ObservationIgnored private var engine: RemoteDesktopEngine?
     @ObservationIgnored private var target: EngineTarget?
     /// Held in memory for the life of the session so reconnecting does not
-    /// ask again. Never written to disk here; see `CredentialStore`.
+    /// ask again, with these exceptions: `enterBackground()` before a live
+    /// desktop, a sign-in the Mac refused, and an attempt that ended because
+    /// the Mac could not be verified or the stream was not encrypted. Never
+    /// written to disk here; see `CredentialStore`.
     @ObservationIgnored private var credentials: MacCredentials?
     @ObservationIgnored private var pendingCredentialReply: (@Sendable (MacCredentials?) -> Void)?
     @ObservationIgnored private var lastCredentialKind: CredentialKind = .macAccount
@@ -111,7 +114,25 @@ final class RemoteSession {
     @ObservationIgnored private var inputQueue = InputQueue()
     @ObservationIgnored private let makeEngine: @MainActor () -> RemoteDesktopEngine
     /// Bounded: after the last delay the session gives up and says so.
+    ///
+    /// Empty switches automatic sign-in off altogether. A desktop that
+    /// drops is reported at once, coming back to the foreground does not
+    /// reconnect (see `enterBackground()`), and every further attempt
+    /// starts from `connect`, `submitCredentials` or `retry`.
     @ObservationIgnored private let retryDelays: [Duration]
+
+    /// True when this session would start a sign-in by itself: after a live
+    /// desktop drops, or on coming back to the foreground. False exactly
+    /// when it was made with no retry delays. Read-only, and here so that
+    /// the app's own session can be checked directly (`MiniBeachApp.makeSession()`).
+    var reconnectsAutomatically: Bool { !retryDelays.isEmpty }
+
+    #if DEBUG
+    /// Offline UI test mode only (see `OfflineUITestMode`): sees each input
+    /// event at the moment it is queued for the engine. Nil in the normal
+    /// app, and compiled out of a Release build.
+    @ObservationIgnored var debugInputTap: ((RemoteInputEvent) -> Void)?
+    #endif
 
     init(retryDelays: [Duration] = [.milliseconds(300), .seconds(1), .seconds(2), .seconds(4), .seconds(8)],
          makeEngine: @escaping @MainActor () -> RemoteDesktopEngine) {
@@ -124,7 +145,20 @@ final class RemoteSession {
 
     // MARK: User actions
 
+    /// Connect on the Home screen.
+    ///
+    /// It acts only when no attempt is under way: before the first one, or
+    /// after one has ended. Called at any other time it does nothing, so a
+    /// tap that is delivered twice cannot end a sign-in that has just begun
+    /// and start a second one on top of it. An attempt under way is ended
+    /// with `disconnect()`, which the Cancel and Close buttons call.
     func connect(to target: EngineTarget, credentials: MacCredentials?) {
+        switch state {
+        case .idle, .disconnected:
+            break
+        case .connecting, .authenticating, .needsCredentials, .waitingForFirstFrame, .live, .reconnecting:
+            return
+        }
         self.target = target
         self.credentials = credentials
         reconnectAttempt = 0
@@ -158,8 +192,14 @@ final class RemoteSession {
         state = .disconnected(.userRequested)
     }
 
+    /// Retry or Reconnect on a card that reports the end of an attempt.
+    ///
+    /// It acts only when the session is disconnected, which is the only
+    /// state those buttons are shown in. Called at any other time it does
+    /// nothing, so a button action that is delivered twice cannot end a
+    /// sign-in that is under way and start another on top of it.
     func retry() {
-        guard target != nil else { return }
+        guard target != nil, case .disconnected = state else { return }
         reconnectAttempt = 0
         startAttempt(isReconnect: false)
     }
@@ -167,10 +207,24 @@ final class RemoteSession {
     /// The app is leaving the foreground. Held buttons and modifiers are
     /// released and the connection is closed cleanly; iOS would suspend the
     /// app and kill the socket shortly anyway, leaving a frozen frame.
+    ///
+    /// Credentials are kept for the return only if they have already
+    /// produced a live desktop. An attempt cut off before that may have
+    /// been part-way through signing in, and a sign-in the user started
+    /// once is not sent a second time without them: on return the app asks.
+    ///
+    /// With no retry delays the session does not reconnect on return
+    /// either, because that would be a sign-in nobody asked for. It ends
+    /// here and says so, and the user reconnects with a tap.
     func enterBackground() {
         switch state {
         case .live, .waitingForFirstFrame, .reconnecting, .connecting, .authenticating:
+            if !hasBeenLive { credentials = nil }
             endCurrentAttempt()
+            guard !retryDelays.isEmpty else {
+                state = .disconnected(.connectionLost(detail: "MiniBeach closed the connection when it left the foreground."))
+                return
+            }
             suspendedInBackground = true
             state = .reconnecting(attempt: 0)
         case .idle, .needsCredentials, .disconnected:
@@ -181,11 +235,15 @@ final class RemoteSession {
     /// Back in the foreground: reconnect visibly. A new connection always
     /// begins with a full, non-incremental update, which rebuilds a valid
     /// desktop from scratch.
+    ///
+    /// A session that never reached a live desktop has nothing to reconnect
+    /// to. It starts again as a first attempt: it asks for credentials, and
+    /// a failure is reported instead of being retried.
     func enterForeground() {
         guard suspendedInBackground else { return }
         suspendedInBackground = false
         reconnectAttempt = 0
-        startAttempt(isReconnect: true)
+        startAttempt(isReconnect: hasBeenLive)
     }
 
     // MARK: Input path
@@ -194,9 +252,17 @@ final class RemoteSession {
     /// is ever sent at a frame that is not the Mac's current desktop.
     private func send(_ event: RemoteInputEvent, touchTime: UInt64?) {
         guard state == .live, let engine else { return }
-        inputQueue.enqueue(event)
+        enqueue(event)
         if let touchTime { Diagnostics.shared.record(.touchToEnqueue, from: touchTime) }
         engine.inputAvailable()
+    }
+
+    /// The one way onto the current attempt's queue.
+    private func enqueue(_ event: RemoteInputEvent) {
+        #if DEBUG
+        debugInputTap?(event)
+        #endif
+        inputQueue.enqueue(event)
     }
 
     // MARK: Attempts
@@ -235,7 +301,7 @@ final class RemoteSession {
         pendingCredentialReply = nil
 
         if state == .live {
-            for release in input.releaseAllHeld() { inputQueue.enqueue(release) }
+            for release in input.releaseAllHeld() { enqueue(release) }
         }
         input.resetForNewConnection()
         engine?.stop()
@@ -254,6 +320,7 @@ final class RemoteSession {
         let encrypted: Bool
         if case .encryptedByProtocol = protection { encrypted = true } else { encrypted = false }
         guard encrypted || target?.allowsUnencryptedStream == true else {
+            credentials = nil       // no Retry on this card; see `handleEnd`
             endCurrentAttempt()
             frames = nil
             state = .disconnected(.streamNotEncrypted)
@@ -338,7 +405,13 @@ final class RemoteSession {
                 endCurrentAttempt()
                 state = .disconnected(Self.disconnectReason(for: reason))
             }
-        case .localNetworkDenied, .incompatible, .streamNotEncrypted, .serverNotAuthenticated:
+        case .streamNotEncrypted, .serverNotAuthenticated:
+            // These two cards offer no Retry, so the credentials have no
+            // further use and are not kept while the card is on screen.
+            credentials = nil
+            endCurrentAttempt()
+            state = .disconnected(Self.disconnectReason(for: reason))
+        case .localNetworkDenied, .incompatible:
             endCurrentAttempt()
             state = .disconnected(Self.disconnectReason(for: reason))
         }

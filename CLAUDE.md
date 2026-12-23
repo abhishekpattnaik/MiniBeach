@@ -4,16 +4,29 @@ Native Swift iPhone app that shows the live desktop of the owner's Mac mini and 
 
 ## Current state
 
-In development. The Xcode project `MiniBeach.xcodeproj` has an app target and a unit-test target. The session, input, rendering and screen code is written and unit-tested in the Simulator. The protocol adapter (`RootshellEngine`, over the rootshell-vnc package pinned to 0.1.61) is still being written, so the app target does not compile until it lands. No live connection to a Mac has been made yet. See the status table in [README.md](README.md).
+In development, on the `marionette-adapter` branch. The Xcode project `MiniBeach.xcodeproj` has an app target, a unit-test target (`MiniBeachTests`) and a UI-test target (`MiniBeachUITests`).
 
-Run the unit tests with:
+- The app's adapter is `MarionetteEngine`, over the Marionette AppleScreenSharing packages vendored under `Vendor/Marionette/` at a pinned commit (see `Vendor/Marionette/README.md` and `THIRD-PARTY-NOTICES.md`). Do not edit files under `Vendor/Marionette/Packages/`.
+- The earlier adapter (`RootshellEngine`, `NetworkByteStream`, rootshell-vnc 0.1.61) is still in the tree and still compiles, but the app no longer creates it. Two live sign-ins with it failed. It is removed only after the Marionette adapter passes the owner's acceptance test.
+- No live sign-in has succeeded yet. Nothing has been installed on a physical iPhone.
+- Automatic reconnection is switched off (`RemoteSession(retryDelays: [])` in `MiniBeachApp`): every sign-in starts from a tap. Do not turn it back on without the owner's say.
+
+Run the tests (unit and UI) with:
 
 ```sh
 xcodebuild test -project MiniBeach.xcodeproj -scheme MiniBeach \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max'
 ```
 
-The only app code that may know about the protocol library is the adapter in `MiniBeach/Engine/`. Everything else is written against `RemoteDesktopEngine`. The fake engine lives in the test target only.
+Add `-only-testing:MiniBeachTests` or `-only-testing:MiniBeachUITests` to run one of them. The software-keyboard UI tests skip themselves when the Simulator does not show the software keyboard; they say so in the result.
+
+The only app code that may know about the protocol library is the adapter in `MiniBeach/Engine/`. Everything else is written against `RemoteDesktopEngine`.
+
+Test doubles:
+
+- The fake engine lives in the unit-test target only.
+- The app target has one offline mode for the UI tests (`MiniBeach/OfflineTest/`, `MiniBeach/Engine/OfflineStandIn.swift`). It is compiled only in Debug (`#if DEBUG`), does nothing unless the app is launched with the UI tests' launch argument, shows a permanent "offline test" label, and replaces only the library's back end. It must stay absent from Release builds; the shared scheme runs Release.
+- Tests never connect to a real Mac or to port 5900. They use loopback listeners they create, stand-in back ends, or the host `offline.invalid`.
 
 ## Live connections
 
@@ -46,7 +59,7 @@ The only app code that may know about the protocol library is the adapter in `Mi
 
 ## Commits
 
-- All work happens on `main`. Do not create feature branches or worktrees for this project; commit directly to `main` and push `main`.
+- All work happens on `main`. Do not create feature branches or worktrees for this project; commit directly to `main` and push `main`. The one exception the owner asked for is the Marionette adapter work, which stays on the `marionette-adapter` branch until its acceptance test passes.
 - Commit or push only when asked.
 - Every commit message must be fully descriptive and cover everything in the commit:
   - A subject line that says what changed.

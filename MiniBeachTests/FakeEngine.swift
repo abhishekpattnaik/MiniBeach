@@ -59,7 +59,7 @@ final class FakeEngine: RemoteDesktopEngine, @unchecked Sendable {
     /// Simulates the Mac sending a picture.
     func deliverFirstFrame(width: Int = 64, height: Int = 48) {
         guard let frames else { return }
-        let properties: [IOSurfacePropertyKey: Any] = [
+        let properties: [IOSurfacePropertyKey: any Sendable] = [
             .width: width, .height: height, .bytesPerElement: 4,
             .pixelFormat: UInt32(0x42475241),        // 'BGRA'
         ]

@@ -35,6 +35,9 @@ struct HomeView: View {
                         store.save(mac, password: mac.remembersPassword ? store.savedPassword() : nil)
                     }
                 }
+                #if DEBUG
+                .modifier(OfflineUITestBanner())
+                #endif
             }
             .fullScreenCover(isPresented: $showingDesktop) {
                 if let mac = store.mac {
@@ -49,6 +52,10 @@ struct HomeView: View {
                         store.save(updated, password: remember ? credentials.password : nil)
                         session.submitCredentials(credentials)
                     })
+                    #if DEBUG
+                    // Below the view-only badge, which sits at the top.
+                    .modifier(OfflineUITestBanner(topPadding: 44))
+                    #endif
                 }
             }
             .confirmationDialog("Forget this Mac?", isPresented: $confirmingForget, titleVisibility: .visible) {
@@ -92,11 +99,16 @@ struct HomeView: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
+            .accessibilityIdentifier("home.connect")
             .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
         }
     }
 
     private func connect(_ mac: SavedMac) {
+        // One tap, one sign-in. The desktop screen is already on its way up
+        // after the first tap; a second one that lands before it covers this
+        // button must not end that sign-in and start another.
+        guard !showingDesktop else { return }
         var credentials: MacCredentials?
         if let password = store.savedPassword(), !mac.username.isEmpty {
             credentials = MacCredentials(username: mac.username, password: password)
